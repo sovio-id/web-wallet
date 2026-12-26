@@ -1,0 +1,83 @@
+/*
+ * Sovio theme tokens: the single source for the look of the wallet.
+ * Plain CSS custom properties, no HeroUI or Tailwind dependency, so sovio.id can import this file
+ * as is and the mobile wallet can copy the values into its global.css.
+ *
+ * Navy and yellow come from the shipped mobile wallet (app/theme.ts: #002F61, #FFD302).
+ * Every other value was chosen for this spike and is a PLACEHOLDER until brand sign-off.
+ */
+:root {
+  /* Colour: brand */
+  --sovio-navy: #002f61;
+  --sovio-yellow: #ffd302; /* Only for the "needs you" dot. Never for text or buttons. */
+
+  /* Colour: light theme */
+  --sovio-page: #ffffff;
+  --sovio-surface: #ffffff;
+  --sovio-quiet: #f2f5f9;
+  --sovio-raised: #ffffff; /* The selected tab, on top of quiet */
+  --sovio-ink: #0d2038;
+  --sovio-ink-soft: #52637a;
+  --sovio-line: #dde4ec;
+  --sovio-control-line: #7f8ea3; /* 3:1 on page, for inputs and switches */
+  --sovio-action: var(--sovio-navy);
+  --sovio-on-action: #ffffff;
+  --sovio-good: #1b6e46;
+  --sovio-warn: #855200;
+  --sovio-bad: #b3261e;
+  --sovio-on-bad: #ffffff;
+
+  /* Colour: credential cards, one quiet tint per kind */
+  --sovio-card-identity: #dfe9f5;
+  --sovio-card-work: #ece8dc;
+  --sovio-card-travel: #dcebe6;
+  --sovio-card-study: #ece3ec;
+
+  /* Type */
+  --sovio-font:
+    'Anek Latin Variable', 'Anek Devanagari Variable', 'Anek Tamil Variable', 'Noto Sans',
+    'Noto Sans Devanagari', 'Noto Sans Tamil', system-ui, sans-serif;
+  --sovio-text-display: clamp(1.875rem, 1.6rem + 1.4vw, 2.5rem);
+  --sovio-text-title: 1.375rem;
+  --sovio-text-body: 1.0625rem;
+  --sovio-text-small: 0.9375rem;
+  --sovio-leading-tight: 1.15;
+  --sovio-leading-body: 1.55;
+
+  /* Radius */
+  --sovio-radius-control: 10px;
+  --sovio-radius-card: 18px;
+
+  /* Spacing between blocks (inside a block, use the 4px scale) */
+  --sovio-space-block: 2.5rem;
+  --sovio-space-page: clamp(1.25rem, 5vw, 2.5rem);
+}
+
+/* Indic scripts stack marks above and below the letter, so every line needs more room. */
+:root:lang(hi),
+:root:lang(ta) {
+  --sovio-leading-tight: 1.4;
+  --sovio-leading-body: 1.75;
+}
+
+:root[data-theme='dark'] {
+  --sovio-page: #0a1728;
+  --sovio-surface: #11223a;
+  --sovio-quiet: #11223a;
+  --sovio-raised: #2a4364;
+  --sovio-ink: #edf2f8;
+  --sovio-ink-soft: #a3b3c7;
+  --sovio-line: #24374f;
+  --sovio-control-line: #6c819b;
+  --sovio-action: #a9cbf2;
+  --sovio-on-action: #06182e;
+  --sovio-good: #7fd3a6;
+  --sovio-warn: #f0c063;
+  --sovio-bad: #ffb0a8;
+  --sovio-on-bad: #3b0805;
+
+  --sovio-card-identity: #1a3557;
+  --sovio-card-work: #38342a;
+  --sovio-card-travel: #1c3d38;
+  --sovio-card-study: #3a2c42;
+}

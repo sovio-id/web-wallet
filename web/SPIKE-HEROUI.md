@@ -157,19 +157,18 @@ React, React DOM and React Router alone are 100.2 kB in the same setup. So HeroU
 
 | Route | Performance | LCP | Blocking time | Page weight |
 |---|---|---|---|---|
-| Credentials | 98 | 2.4 s | 0 ms | 220 KiB |
-| Consent | 96 | 2.7 s | 0 ms | 228 KiB |
-| Activity | 93 | 3.2 s | 20 ms | 591 KiB |
-| Offer | 97 | 2.6 s | 0 ms | 226 KiB |
-| Credential detail | 95 | 2.9 s | 0 ms | 252 KiB |
-| Add | 100 | 0.9 s | 0 ms | 258 KiB |
-| Settings | 100 | 0.9 s | 10 ms | 531 KiB |
+| Credentials | 98 | 2.5 s | 10 ms | 220 KiB |
+| Consent | 96 | 2.8 s | 10 ms | 229 KiB |
+| Activity | 92 | 3.3 s | 90 ms | 592 KiB |
+| Offer | 97 | 2.6 s | 0 ms | 227 KiB |
+| Credential detail | 96 | 2.8 s | 20 ms | 252 KiB |
+| Add | 100 | 0.9 s | 40 ms | 258 KiB |
+| Settings | 100 | 0.9 s | 30 ms | 532 KiB |
 
 Accessibility and best practices score 100 on every route, and layout shift is 0. The first three rows are medians of three runs, the rest are single runs. Lighthouse 13.9.1.
 
-- Against the first look, consent went from 97 to 96 and credential detail from 96 to 95 (one run each time). The other five scores are unchanged.
-- One of the three credential list runs scored 90, with 390 ms of blocking time. The other two scored 98 with none. I did not find the cause.
-- These scores were taken before the phone navigation became a docked bar, and have not been repeated since.
+- Against the first look, consent went from 97 to 96 and activity from 93 to 92. The other five scores are unchanged.
+- One of the three activity runs scored 75, with 560 ms of blocking time. It was the third run after a heavy build on the same Mac ended, so leftover load is likely but not proven.
 - LCP is the weakest number. The page waits for JavaScript, then for the data. Activity is slowest because its table also shows Hindi and Tamil names, which pull in both fonts.
 - SEO scores 63 by design: `robots.txt` blocks indexing of a private app.
 - Simulated slow 4G with a 4x slower CPU, not a real phone. The mock answers in 60 ms per call, so a real API will be slower.

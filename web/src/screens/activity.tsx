@@ -5,7 +5,7 @@ import { Tabs } from '@heroui/react/tabs';
 import { useMediaQuery, type SortDescriptor } from '@heroui/react';
 import { useMemo, useState } from 'react';
 import { gateway } from '../api/gateway';
-import { LoadState, PageTitle, useLoad } from '../components/ui';
+import { LoadState, Panel, ScreenTop, useLoad } from '../components/ui';
 import { LOCALES, useI18n, type StringKey } from '../i18n';
 
 interface Row {
@@ -33,7 +33,6 @@ async function load(): Promise<Record<'connections' | 'history', Row[]>> {
     }))
   };
 }
-
 
 function ActivityTable({ rows, label }: { rows: Row[]; label: string }) {
   const { t, date, language } = useI18n();
@@ -99,25 +98,27 @@ export function Component() {
   const { data, failed, retry } = useLoad(load);
   if (!data) return <LoadState failed={failed} retry={retry} />;
   return (
-    <div className="space-y-8">
-      <PageTitle>{t('activityTitle')}</PageTitle>
-      <Tabs>
-        <Tabs.ListContainer className="w-full sm:w-80">
-          <Tabs.List aria-label={t('activityTitle')}>
-            {(['connections', 'history'] as const).map((id) => (
-              <Tabs.Tab id={id} key={id}>
-                {t(id)}
-                <Tabs.Indicator />
-              </Tabs.Tab>
-            ))}
-          </Tabs.List>
-        </Tabs.ListContainer>
-        {(['connections', 'history'] as const).map((id) => (
-          <Tabs.Panel id={id} key={id}>
-            <ActivityTable label={t(id)} rows={data[id]} />
-          </Tabs.Panel>
-        ))}
-      </Tabs>
-    </div>
+    <>
+      <ScreenTop title={t('activityTitle')} />
+      <Panel>
+        <Tabs>
+          <Tabs.ListContainer className="w-full sm:w-80">
+            <Tabs.List aria-label={t('activityTitle')}>
+              {(['connections', 'history'] as const).map((id) => (
+                <Tabs.Tab id={id} key={id}>
+                  {t(id)}
+                  <Tabs.Indicator />
+                </Tabs.Tab>
+              ))}
+            </Tabs.List>
+          </Tabs.ListContainer>
+          {(['connections', 'history'] as const).map((id) => (
+            <Tabs.Panel id={id} key={id}>
+              <ActivityTable label={t(id)} rows={data[id]} />
+            </Tabs.Panel>
+          ))}
+        </Tabs>
+      </Panel>
+    </>
   );
 }

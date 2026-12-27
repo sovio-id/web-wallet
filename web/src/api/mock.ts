@@ -167,6 +167,26 @@ let w3cs: W3cCredentialRecord[] = [
   }
 ];
 
+/** DEMO: open /?cards=1 or /?cards=12 to see the list with other amounts. */
+const wanted = Number(new URLSearchParams(location.search).get('cards'));
+if (wanted) {
+  sdJwts = sdJwts.slice(0, Math.min(wanted, 2));
+  mdocs = mdocs.slice(0, Math.max(0, wanted - 2));
+  w3cs = w3cs.slice(0, Math.max(0, wanted - 3));
+  for (let n = 5; n <= wanted; n++) {
+    w3cs.push({
+      ...structuredClone(w3cs[0]),
+      id: `cred-extra-${n}`,
+      createdAt: `2024-${String(17 - n).padStart(2, '0')}-10T10:00:00Z`,
+      credential: { ...w3cs[0].credential, type: ['VerifiableCredential', 'SampleMembership'] },
+      metadata: {
+        issuerName: `Sample Community Library, Branch ${n}`,
+        credential: metadata([`Library membership ${n}`, `पुस्तकालय सदस्यता ${n}`, `நூலக உறுப்பினர் சான்று ${n}`], Object.keys(degreeClaims))
+      }
+    });
+  }
+}
+
 const offer: ResolvedCredentialOffer = {
   credentialOfferPayload: {
     credential_issuer: 'https://issuer.example',

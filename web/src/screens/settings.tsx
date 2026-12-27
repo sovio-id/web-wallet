@@ -2,11 +2,16 @@ import { Label } from '@heroui/react/label';
 import { Radio } from '@heroui/react/radio';
 import { RadioGroup } from '@heroui/react/radio-group';
 import { useState } from 'react';
-import { PageTitle } from '../components/ui';
+import { Panel, ScreenTop } from '../components/ui';
 import { LOCALES, useI18n, type Language } from '../i18n';
 import { savedTheme, setTheme, type Theme } from '../theme';
 
-function Choice<T extends string>({ label, value, options, onChange }: {
+function Choice<T extends string>({
+  label,
+  value,
+  options,
+  onChange
+}: {
   label: string;
   value: T;
   options: { value: T; label: string; lang?: string }[];
@@ -14,7 +19,7 @@ function Choice<T extends string>({ label, value, options, onChange }: {
 }) {
   return (
     <RadioGroup onChange={(next) => onChange(next as T)} value={value}>
-      <Label className="text-(length:--sovio-text-title) font-semibold">{label}</Label>
+      <Label className="text-(length:--sovio-text-title) font-medium">{label}</Label>
       {options.map((option) => (
         <Radio key={option.value} value={option.value}>
           <Radio.Content className="min-h-11 text-(length:--sovio-text-body)">
@@ -33,31 +38,35 @@ export function Component() {
   const { t, language, setLanguage } = useI18n();
   const [theme, chooseTheme] = useState<Theme>(savedTheme);
   return (
-    <div className="mx-auto max-w-xl space-y-10">
-      <PageTitle>{t('settingsTitle')}</PageTitle>
-      <Choice<Language>
-        label={t('language')}
-        onChange={setLanguage}
-        options={[
-          { value: 'en', label: 'English', lang: LOCALES.en },
-          { value: 'hi', label: 'हिन्दी', lang: LOCALES.hi },
-          { value: 'ta', label: 'தமிழ்', lang: LOCALES.ta }
-        ]}
-        value={language}
-      />
-      <Choice<Theme>
-        label={t('theme')}
-        onChange={(next) => {
-          chooseTheme(next);
-          setTheme(next);
-        }}
-        options={[
-          { value: 'system', label: t('system') },
-          { value: 'light', label: t('light') },
-          { value: 'dark', label: t('dark') }
-        ]}
-        value={theme}
-      />
-    </div>
+    <>
+      <ScreenTop title={t('settingsTitle')} />
+      <Panel>
+        <div className="grid gap-10 sm:grid-cols-2">
+          <Choice<Language>
+            label={t('language')}
+            onChange={setLanguage}
+            options={[
+              { value: 'en', label: 'English', lang: LOCALES.en },
+              { value: 'hi', label: 'हिन्दी', lang: LOCALES.hi },
+              { value: 'ta', label: 'தமிழ்', lang: LOCALES.ta }
+            ]}
+            value={language}
+          />
+          <Choice<Theme>
+            label={t('theme')}
+            onChange={(next) => {
+              chooseTheme(next);
+              setTheme(next);
+            }}
+            options={[
+              { value: 'system', label: t('system') },
+              { value: 'light', label: t('light') },
+              { value: 'dark', label: t('dark') }
+            ]}
+            value={theme}
+          />
+        </div>
+      </Panel>
+    </>
   );
 }

@@ -55,7 +55,7 @@
   --separator: var(--sovio-line);
   --focus: var(--sovio-action);
   --link: var(--sovio-action);
-  --field-background: var(--sovio-page);
+  --field-background: var(--sovio-surface);
   --field-foreground: var(--sovio-ink);
   --field-placeholder: var(--sovio-ink-soft);
   --field-border: var(--sovio-control-line);
@@ -78,7 +78,11 @@
   --color-action: var(--sovio-action);
   --color-attention: var(--sovio-yellow);
   --radius-control: var(--sovio-radius-control);
+  --radius-group: var(--sovio-radius-group);
   --radius-card: var(--sovio-radius-card);
+  --radius-panel: var(--sovio-radius-panel);
+  --shadow-panel: var(--sovio-shadow-panel);
+  --shadow-float: var(--sovio-shadow-float);
 }
 
 /* Tailwind (and so HeroUI) pairs each text size with a fixed line height that clips Indic marks. */
@@ -103,20 +107,15 @@
     -webkit-font-smoothing: antialiased;
   }
   h1 {
-    font-size: var(--sovio-text-display);
-    font-weight: 600;
+    font-size: var(--sovio-text-heading);
+    font-weight: var(--sovio-weight-display);
     line-height: var(--sovio-leading-tight);
-    letter-spacing: -0.015em;
+    letter-spacing: var(--sovio-tracking-heading);
     text-wrap: balance;
-  }
-  :root:lang(hi) h1,
-  :root:lang(ta) h1 {
-    letter-spacing: 0;
-    font-size: clamp(1.625rem, 1.45rem + 1vw, 2.125rem);
   }
   h2 {
     font-size: var(--sovio-text-title);
-    font-weight: 600;
+    font-weight: 500;
     line-height: 1.3;
   }
   :root:lang(hi) h2,
@@ -139,6 +138,28 @@
       animation-duration: 0.01ms !important;
       transition-duration: 0.01ms !important;
     }
+  }
+}
+
+@layer components {
+  .label-line {
+    color: var(--sovio-ink-soft);
+    font-family: var(--sovio-label-font);
+    font-size: var(--sovio-label-size);
+    letter-spacing: var(--sovio-label-tracking);
+    text-transform: var(--sovio-label-case);
+  }
+  .card-stack > li + li [data-card] {
+    box-shadow: var(--sovio-shadow-card);
+  }
+  /* A set of rows on a panel. */
+  .group-box {
+    border-radius: var(--sovio-radius-group);
+    background: var(--sovio-quiet);
+    padding-inline: 1.25rem;
+  }
+  .group-box > * + * {
+    border-top: 1px solid var(--sovio-line);
   }
 }
 
@@ -174,6 +195,11 @@
   }
   .tabs__panel {
     padding-inline: 0;
+  }
+  /* Follow the panel radius scale instead of HeroUI's own. */
+  .alert-dialog__dialog {
+    border-radius: var(--sovio-radius-panel);
+    box-shadow: var(--sovio-shadow-panel);
   }
   .input,
   .search-field__group {

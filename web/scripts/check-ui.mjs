@@ -15,6 +15,8 @@ const OFFER = `/offer?uri=${encodeURIComponent('openid-credential-offer://?sampl
 const REQUEST = `/request?uri=${encodeURIComponent('openid4vp://?sample')}`;
 const SCREENS = {
   credentials: '/',
+  'one-card': '/?cards=1',
+  'twelve-cards': '/?cards=12',
   detail: '/credentials/cred-identity',
   add: '/add',
   offer: OFFER,
@@ -74,7 +76,51 @@ async function audit(page, name) {
       .map((e) => `clipped: ${e.tagName}.${String(e.className).slice(0, 50)}`);
     return [...wide, ...clipped];
   });
-  expect(!problems.length && !overflow.length, `${name} ${[...problems, ...overflow].join(' | ')}`);
+  const dialogOpen = (await page.getByRole('alertdialog').count()) > 0; // It covers the cards on purpose.
+  const cards = dialogOpen ? [] : await page.evaluate(cardProblems);
+  expect(
+    !problems.length && !overflow.length && !cards.length,
+    `${name} ${[...problems, ...overflow, ...cards].join(' | ')}`
+  );
+}
+
+/**
+ * What axe cannot judge about the cards. Runs in the page.
+ * Contrast: axe skips text on gradients, so this takes the worst of 21 samples along each one.
+ * Cover: every line of text on a card must be on top where it is drawn, not under the next card.
+ */
+function cardProblems() {
+  const luminance = (rgb) => {
+    const [r, g, b] = rgb.map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const colours = (css) => [...css.matchAll(/rgba?\((\d+), (\d+), (\d+)/g)].map((m) => m.slice(1, 4).map(Number));
+  const problems = [];
+  for (const card of document.querySelectorAll('[data-card]')) {
+    const [from, to] = colours(getComputedStyle(card).backgroundImage);
+    const samples = Array.from({ length: 21 }, (_, i) => from.map((v, c) => v + ((to[c] - v) * i) / 20));
+    for (const text of card.querySelectorAll('p')) {
+      const style = getComputedStyle(text);
+      const [ink] = colours(style.color);
+      const own = colours(style.backgroundColor);
+      const behind = style.backgroundColor === 'rgba(0, 0, 0, 0)' ? samples : own;
+      const ratio = Math.min(
+        ...behind.map((sample) => {
+          const [a, b] = [luminance(ink), luminance(sample)].sort((x, y) => y - x);
+          return (a + 0.05) / (b + 0.05);
+        })
+      );
+      const name = `${card.dataset.card} "${text.textContent}"`;
+      if (!(ratio >= 4.5)) problems.push(`card contrast ${ratio.toFixed(2)}: ${name}`);
+      text.scrollIntoView({ block: 'center', behavior: 'instant' });
+      const box = text.getBoundingClientRect();
+      for (const y of [box.top + 2, box.bottom - 2]) {
+        if (!card.contains(document.elementFromPoint(box.left + 4, y))) problems.push(`card text covered: ${name}`);
+      }
+    }
+  }
+  scrollTo({ top: 0, behavior: 'instant' });
+  return problems;
 }
 
 async function matrix() {
@@ -184,7 +230,10 @@ async function detailFlow() {
   await page.keyboard.press('Escape');
   await dialog.waitFor({ state: 'detached' });
   expect(
-    await page.evaluate(() => document.activeElement.textContent === 'Remove credential'),
+    // Focus comes back a frame or so after the dialog leaves the page.
+    await page
+      .waitForFunction(() => document.activeElement.textContent === 'Remove credential', null, { timeout: 1000 })
+      .then(() => true, () => false),
     'dialog: Escape returns focus to the button'
   );
   await page.keyboard.press('Enter');
@@ -192,6 +241,33 @@ async function detailFlow() {
   await page.waitForURL(`${BASE}/`);
   await page.locator('h1').waitFor();
   expect((await page.getByText('Employment record').count()) === 0, 'detail: a removed credential is gone from the list');
+  await page.context().close();
+}
+
+async function stackFlow() {
+  const page = await open({ size: 'phone' });
+  await visit(page, '/?cards=12');
+  const titles = await page.locator('[data-card] p:first-child').evaluateAll((all) => all.map((p) => p.textContent));
+  await tabTo(page, titles[0]);
+  const reached = [];
+  for (let n = 0; n < 12; n++) {
+    reached.push(
+      await page.evaluate(() => {
+        const title = document.activeElement.querySelector('[data-card] p');
+        const box = title?.getBoundingClientRect();
+        const inView = box && document.activeElement.contains(document.elementFromPoint(box.left + 4, box.top + 6));
+        return inView ? title.textContent : 'hidden';
+      })
+    );
+    await page.keyboard.press('Tab');
+  }
+  const wanted = titles.filter((title) => !/^(Expired)$/.test(title));
+  expect(wanted.length === 12 && reached.join() === wanted.join(), `stack: Tab visits 12 cards in order, each title in view (${reached.length})`);
+  const link = page.getByRole('link', { name: /Driving licence.*Demo Transport Office.*Expired/ });
+  expect((await link.count()) === 1, 'stack: the expired mark is part of the card name');
+  await link.click();
+  await page.getByRole('heading', { name: 'Driving licence', level: 1 }).waitFor();
+  expect(true, 'stack: a covered card opens when its visible part is tapped');
   await page.context().close();
 }
 
@@ -252,7 +328,7 @@ async function scriptsFlow() {
 const flow = async (run) => run().catch((error) => expect(false, `${run.name}: ${error.message.split('\n')[0]}`));
 const started = Date.now();
 if (mode !== 'flows') await matrix();
-if (mode !== 'matrix') await Promise.all([shareFlow, offerFlow, detailFlow, activityFlow, scriptsFlow].map(flow));
+if (mode !== 'matrix') await Promise.all([shareFlow, offerFlow, detailFlow, activityFlow, scriptsFlow, stackFlow].map(flow));
 await browser.close();
 console.log(`${failures.length} failed, ${((Date.now() - started) / 1000).toFixed(0)}s`);
 process.exit(failures.length ? 1 : 0);

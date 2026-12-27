@@ -1,20 +1,25 @@
 # Spike: HeroUI v3 for the Sovio Web Wallet
 
-Branch `spike-heroui-v3`, 26 December 2026. HeroUI 3.2.9, React 19.3, Tailwind CSS 4.3, Vite 8.4.
+Branch `spike-heroui-v3`, 26 December 2026, with a design pass on 27 December. HeroUI 3.2.9, React 19.3, Tailwind CSS 4.3, Vite 8.4.
 
 ## Verdict: adopt
 
-HeroUI v3 did everything these screens needed. It took the Sovio look from one small token file, passed every automated accessibility check after small fixes, and handled Hindi and Tamil once we corrected its line heights. The costs are known and modest: about 38 kB of extra JavaScript on every page, and roughly 40 lines of CSS overrides.
+HeroUI v3 did everything these screens needed. It took the Sovio look from one small token file, passed every automated accessibility check after small fixes, and handled Hindi and Tamil once we corrected its line heights. The costs are known and modest: about 39 kB of extra JavaScript on every page, and roughly 50 lines of CSS overrides.
 
 Adopt it with these conditions:
 
-1. Import only the component CSS in use (done here, it cuts the CSS by about 60%, from 46.7 to 18.4 kB gzipped).
+1. Import only the component CSS in use (done here, it cuts the CSS by about 60%, from 46.7 kB gzipped to under 20).
 2. Keep all HeroUI overrides in `src/styles.css`, and run `pnpm check:ui` on every HeroUI upgrade.
 3. Test with a real screen reader and on Safari, Firefox and a low-cost Android phone before release. None of that was done here.
 
 **The larger risk is the backend, not HeroUI.** Someone can turn off an optional detail on the consent screen, but no layer of the backend can act on that choice today. See [Backend gaps](#backend-gaps).
 
-![Credential list, consent, offer and activity screens](docs/screens.png)
+| Credential list | Consent |
+|---|---|
+| ![Credential list on desktop](docs/credentials-desktop-light.png) | ![Consent on desktop](docs/consent-desktop-light.png) |
+| ![Credential list on a phone](docs/credentials-phone-light.png) | ![Consent on a phone](docs/consent-phone-light.png) |
+
+Dark versions are next to these in `docs/`, with `-dark` in the name.
 
 ## Run it
 
@@ -22,13 +27,13 @@ Adopt it with these conditions:
 cd web && pnpm install && pnpm dev
 ```
 
-Open http://localhost:5173. In the demo, the offer code is `123456`. Language and theme are under Settings.
+Open http://localhost:5173. In the demo, the offer code is `123456`. Language and theme are under Settings. Open `/?cards=1` or `/?cards=12` to see the list with that many cards.
 
 | Command | What it does |
 |---|---|
 | `pnpm build` | Type check and production build |
 | `pnpm preview` | Serves the build on port 4173 with gzip and a strict content security policy |
-| `pnpm check:ui` | With preview running: screenshots, axe, overflow, keyboard and script checks in installed Chrome (about 20 s) |
+| `pnpm check:ui` | With preview running: screenshots, axe, overflow, keyboard and script checks in installed Chrome (about 30 s) |
 | `pnpm check:size` | Gzipped JavaScript per route |
 
 ## What the wallet has to cover
@@ -71,22 +76,34 @@ From `docs/CONTRACT.md`, `src/dtos/` and `cloud-wallet.interface.ts` on `origin/
 - The button says how many details will be shared, and the details nobody asked for are listed as staying private.
 - "Optional" comes from the request itself: a claim missing from at least one DCQL `claim_set`.
 
+## Design
+
+The page is a pale navy tint with white panels resting on it. Depth comes from the tint and one soft shadow, not from lines. The credential cards are the only strong colour.
+
+- **Card stack.** Cards overlap by 2 rem and the last one shows in full. Each card's title, issuer and expired mark sit in the part that is never covered, and long titles wrap instead of being cut. Each card is a plain link in list order, so Tab and screen readers follow what is on screen. The lift on hover and focus is off when reduced motion is on.
+- **Many cards.** The stack grows with the number of cards and scrolls with the page. Twelve cards work. A wallet with fifty would need search or grouping, which was not designed.
+- **Consent and offer** are one narrow panel with no card stack. On phones they also hide the navigation, so the only actions are the ones being asked about.
+- **Hindi and Tamil** get smaller headings, taller lines, no letter spacing and no uppercase. The small label above a heading is monospace in English and Anek in the other two.
+
 ## Theme tokens
 
 `src/tokens.css` is plain CSS with no HeroUI or Tailwind dependency. sovio.id can import it as is, and the mobile wallet can copy the values into its `global.css`. `src/styles.css` maps the tokens onto HeroUI's variables.
 
 | Group | Tokens | Light value |
 |---|---|---|
-| Brand | `--sovio-navy`, `--sovio-yellow` | `#002f61`, `#ffd302` |
-| Page | `--sovio-page`, `-surface`, `-quiet`, `-raised` | white, with `#f2f5f9` as quiet |
-| Text | `--sovio-ink`, `-ink-soft` | `#0d2038`, `#52637a` |
-| Lines | `--sovio-line`, `-control-line` | `#dde4ec`, `#7f8ea3` |
+| Brand | `--sovio-navy`, `-yellow` | `#002f61`, `#ffd302` |
+| Page | `--sovio-page`, `-surface`, `-quiet`, `-raised` | `#e5ebf2`, white, `#f1f4f8`, white |
+| Navigation | `--sovio-float`, `-float-current` | white, `#f1f4f8` |
+| Text | `--sovio-ink`, `-ink-soft` | `#0b1d33`, `#4a5b72` |
+| Lines | `--sovio-line`, `-control-line` | `#dce3eb`, `#7a899e` |
 | Action | `--sovio-action`, `-on-action` | navy, white |
 | Status | `--sovio-good`, `-warn`, `-bad`, `-on-bad` | `#1b6e46`, `#855200`, `#b3261e`, white |
-| Cards | `--sovio-card-identity`, `-work`, `-travel`, `-study` | four quiet tints |
-| Type | `--sovio-font`, `-text-display`, `-text-title`, `-text-body`, `-text-small`, `-leading-*` | Anek; 30 to 40, 22, 17 and 15 px |
-| Shape | `--sovio-radius-control`, `-radius-card` | 10 px, 18 px |
-| Space | `--sovio-space-block`, `-space-page` | 40 px, 20 to 40 px |
+| Cards | `--sovio-card-identity`, `-travel`, `-study`, `-health`, `-other`, `-work`, with `-card-ink`, `-work-ink`, `-card-mark`, `-mark-ink` | gradients: navy, teal, plum, umber, slate, and pale straw with dark text |
+| Type | `--sovio-font`, `-text-display`, `-text-heading`, `-text-title`, `-text-body`, `-text-small`, `-weight-display`, `-tracking-*`, `-leading-*` | Anek; 42 to 68, 32 to 42, 20, 17 and 15 px |
+| Label | `--sovio-label-font`, `-size`, `-case`, `-tracking` | system monospace, 13 px, uppercase |
+| Shape | `--sovio-radius-control`, `-group`, `-card`, `-panel` | 14, 20, 24 and 32 px |
+| Shadow | `--sovio-shadow-panel`, `-float`, `-card` | wide and faint, tinted navy |
+| Space | `--sovio-space-page`, `-panel` | 20 to 48 px, 20 to 56 px |
 
 Every colour that needs one has a dark value.
 
@@ -100,8 +117,10 @@ Chrome on an Apple Mac, production build, gzip, strict content security policy.
 
 ### Accessibility and keyboard
 
-- **axe:** no violations in 56 page checks (7 screens at 360 px and 1280 px, in English light and dark, and in Hindi and Tamil light) and none in 6 further states such as the open dialog, the error and the empty table. One node is excluded, see [HeroUI gaps](#heroui-gaps).
-- **Keyboard:** offer, consent, removal, table sorting, tabs and disclosure all work without a mouse. The dialog keeps focus inside, Escape closes it, and focus returns to its button. A focused switch is never hidden behind the action bar.
+- **axe:** no violations in 72 page checks (7 screens, plus the list with 1 and 12 cards, at 360 px and 1280 px, in English light and dark, and in Hindi and Tamil light) and none in 6 further states such as the open dialog, the error and the empty table. One node is excluded, see [HeroUI gaps](#heroui-gaps).
+- **Card contrast:** axe cannot judge text on a gradient, so the script samples each gradient at 21 points and requires 4.5:1 at the worst one. It also checks that no card covers another card's text. Both pass on all 72 pages.
+- **Keyboard:** Tab visits 12 stacked cards in order, each with its title in view. Offer, consent, removal, table sorting, tabs and disclosure all work without a mouse. The dialog keeps focus inside, Escape closes it, and focus returns to its button. A focused switch is never hidden behind the action bar.
+- **By eye:** I looked at every screen at both widths in light and dark, and at the list at 768 px, where a cramped two-column layout was fixed.
 - **Consent payload:** with District on and Mobile off, the request carries exactly `full_name`, `age_over_18` and `district`. Decline sends nothing.
 
 ### Hindi and Tamil
@@ -120,32 +139,33 @@ Chrome on an Apple Mac, production build, gzip, strict content security policy.
 
 | Route | Total | On top of the shell |
 |---|---|---|
-| Shell, on every route | 138.5 kB | |
-| Credentials | 143.7 kB | 5.2 kB |
-| Offer | 149.0 kB | 10.5 kB |
-| Consent | 150.0 kB | 11.5 kB |
-| Settings | 151.0 kB | 12.6 kB |
-| Credential detail | 173.0 kB | 34.5 kB |
-| Add | 179.3 kB | 40.8 kB |
-| Activity (Table, Tabs, SearchField) | 211.0 kB | 72.5 kB |
+| Shell, on every route | 139.0 kB | |
+| Credentials | 144.8 kB | 5.8 kB |
+| Offer | 150.1 kB | 11.1 kB |
+| Consent | 151.1 kB | 12.1 kB |
+| Settings | 151.6 kB | 12.6 kB |
+| Credential detail | 174.2 kB | 35.1 kB |
+| Add | 179.8 kB | 40.8 kB |
+| Activity (Table, Tabs, SearchField) | 211.8 kB | 72.8 kB |
 
-React, React DOM and React Router alone are 100.2 kB in the same setup. So HeroUI, React Aria and our own shell code, strings included, add 38 kB. CSS is 18.4 kB, against 46.7 kB with the default `@import '@heroui/styles'`.
+React, React DOM and React Router alone are 100.2 kB in the same setup. So HeroUI, React Aria and our own shell code, strings included, add 39 kB. CSS is 19.7 kB. With the default `@import '@heroui/styles'` it was 46.7 kB, measured before the design pass. The design pass itself added 0.5 to 1.2 kB of JavaScript per route and 1.3 kB of CSS.
 
 ### Lighthouse, mobile preset
 
 | Route | Performance | LCP | Blocking time | Page weight |
 |---|---|---|---|---|
-| Credentials | 98 | 2.4 s | 0 ms | 218 KiB |
-| Consent | 97 | 2.6 s | 0 ms | 226 KiB |
-| Activity | 93 | 3.2 s | 20 ms | 589 KiB |
-| Offer | 97 | 2.6 s | 0 ms | 224 KiB |
-| Credential detail | 96 | 2.7 s | 0 ms | 249 KiB |
-| Add | 100 | 0.9 s | 0 ms | 256 KiB |
-| Settings | 100 | 0.9 s | 10 ms | 529 KiB |
+| Credentials | 98 | 2.4 s | 0 ms | 220 KiB |
+| Consent | 96 | 2.7 s | 0 ms | 228 KiB |
+| Activity | 93 | 3.2 s | 20 ms | 591 KiB |
+| Offer | 97 | 2.6 s | 0 ms | 226 KiB |
+| Credential detail | 95 | 2.9 s | 0 ms | 252 KiB |
+| Add | 100 | 0.9 s | 0 ms | 258 KiB |
+| Settings | 100 | 0.9 s | 10 ms | 531 KiB |
 
 Accessibility and best practices score 100 on every route, and layout shift is 0. The first three rows are medians of three runs, the rest are single runs. Lighthouse 13.9.1.
 
-
+- Against the first look, consent went from 97 to 96 and credential detail from 96 to 95 (one run each time). The other five scores are unchanged.
+- One of the three credential list runs scored 90, with 390 ms of blocking time. The other two scored 98 with none. I did not find the cause.
 - LCP is the weakest number. The page waits for JavaScript, then for the data. Activity is slowest because its table also shows Hindi and Tamil names, which pull in both fonts.
 - SEO scores 63 by design: `robots.txt` blocks indexing of a private app.
 - Simulated slow 4G with a 4x slower CPU, not a real phone. The mock answers in 60 ms per call, so a real API will be slower.
@@ -182,3 +202,4 @@ These block a real wallet whichever UI library is chosen.
 - Safari, Firefox and real phones. Everything ran in desktop Chrome, with phones emulated.
 - Real Hindi and Tamil keyboards, and the quality of the translations.
 - A live gateway or agent, Keycloak sign-in, camera QR scanning, and wallets with hundreds of credentials.
+- The new look with real users, or with a brand owner.

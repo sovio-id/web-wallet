@@ -7,7 +7,7 @@ import { Label } from '@heroui/react/label';
 import { TextField } from '@heroui/react/textfield';
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
-import { PageTitle } from '../components/ui';
+import { PageTitle, Panel } from '../components/ui';
 import { useI18n } from '../i18n';
 
 const ROUTES = [
@@ -29,20 +29,22 @@ export function Component() {
   };
 
   return (
-    <div className="mx-auto max-w-xl space-y-6">
-      <PageTitle>{t('addTitle')}</PageTitle>
-      <p className="text-soft">{t('addBody')}</p>
-      <Form className="space-y-6" onSubmit={submit}>
-        <TextField isInvalid={invalid} name="uri" onChange={() => setInvalid(false)} validationBehavior="aria">
-          <Label>{t('link')}</Label>
-          <Input autoComplete="off" spellCheck={false} />
-          {!invalid && <Description>{t('linkHint')}</Description>}
-          <FieldError>{t('linkError')}</FieldError>
-        </TextField>
-        <Button className="px-6" type="submit">
-          {t('continue')}
-        </Button>
-      </Form>
-    </div>
+    <Panel task>
+      <div className="space-y-6">
+        <PageTitle>{t('addTitle')}</PageTitle>
+        <p className="text-soft">{t('addBody')}</p>
+        <Form className="space-y-6" onSubmit={submit}>
+          <TextField isInvalid={invalid} name="uri" onChange={() => setInvalid(false)} validationBehavior="aria">
+            <Label>{t('link')}</Label>
+            <Input autoComplete="off" spellCheck={false} />
+            {!invalid && <Description>{t('linkHint')}</Description>}
+            <FieldError>{t('linkError')}</FieldError>
+          </TextField>
+          <Button className="px-6" type="submit">
+            {t('continue')}
+          </Button>
+        </Form>
+      </div>
+    </Panel>
   );
 }

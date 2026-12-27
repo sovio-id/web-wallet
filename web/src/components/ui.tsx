@@ -12,7 +12,10 @@ export function Wordmark() {
     <span aria-label="Sovio" className="relative block h-[26px] w-[76px]" role="img">
       <span
         className="absolute inset-0 bg-ink"
-        style={{ mask: `url(${wordmark}) center / contain no-repeat`, WebkitMask: `url(${wordmark}) center / contain no-repeat` }}
+        style={{
+          mask: `url(${wordmark}) center / contain no-repeat`,
+          WebkitMask: `url(${wordmark}) center / contain no-repeat`
+        }}
       />
       <span className="absolute top-0 left-[63.4%] size-[5px] rounded-full bg-attention" />
     </span>
@@ -33,7 +36,12 @@ export function PageTitle({ children, className }: { children: string; className
   );
 }
 
-export function ButtonLink({ to, children, variant = 'primary', className = '' }: {
+export function ButtonLink({
+  to,
+  children,
+  variant = 'primary',
+  className = ''
+}: {
   to: string;
   children: ReactNode;
   variant?: 'primary' | 'tertiary';
@@ -83,17 +91,56 @@ export function LoadState({ failed, retry }: { failed: boolean; retry: () => voi
 /** The end of a flow: what happened, and the one place to go next. */
 export function Outcome({ title, children, action }: { title: string; children?: ReactNode; action: ReactNode }) {
   return (
-    <div className="mx-auto max-w-xl space-y-6 py-10 sm:py-20">
-      <PageTitle>{title}</PageTitle>
+    <Panel task>
+      <div className="space-y-7 py-4 sm:py-10">
+        <PageTitle>{title}</PageTitle>
+        {children}
+        <div>{action}</div>
+      </div>
+    </Panel>
+  );
+}
+
+/**
+ * A white panel on the tinted page. On phones it is a sheet that runs to the edges and the bottom.
+ * `task` is one narrow sheet for one decision.
+ */
+export function Panel({ children, task = false }: { children: ReactNode; task?: boolean }) {
+  return (
+    <div
+      className={`-mx-(--sovio-space-page) flex-1 rounded-t-panel bg-surface p-(--sovio-space-panel) pt-8 shadow-panel sm:mx-0 sm:flex-none sm:rounded-panel sm:pt-(--sovio-space-panel) ${
+        task ? 'sm:mx-auto sm:mt-6 sm:w-full sm:max-w-[42rem]' : 'max-sm:pb-32'
+      }`}
+    >
       {children}
-      <div>{action}</div>
     </div>
   );
 }
 
+/** The small line above a heading. Only for text that says something, such as a count or an issuer. */
+export function LabelLine({ children }: { children: ReactNode }) {
+  return <p className="label-line">{children}</p>;
+}
+
+/** The heading of a top-level screen, large and directly on the page. */
+export function ScreenTop({ label, title, action }: { label?: string; title: string; action?: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-6 pt-4 pb-8 sm:pt-10 sm:pb-12">
+      <div className="space-y-2">
+        {label && <LabelLine>{label}</LabelLine>}
+        <PageTitle className="text-(length:--sovio-text-display) tracking-(--sovio-tracking-display)">
+          {title}
+        </PageTitle>
+      </div>
+      {action}
+    </div>
+  );
+}
+
+/** Stays in reach at the bottom of a task panel, and covers its full width. */
 export function ActionBar({ children }: { children: ReactNode }) {
   return (
-    <div className="sticky bottom-0 z-10 -mx-(--sovio-space-page) border-t border-line bg-background px-(--sovio-space-page) pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:mx-0 sm:px-0">
+    <div className="sticky bottom-0 z-10 -mx-(--sovio-space-panel) -mb-(--sovio-space-panel) rounded-b-panel bg-surface px-(--sovio-space-panel) pt-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-7 before:bg-linear-to-t before:from-surface before:to-transparent max-sm:rounded-none">
       {children}
     </div>
   );

@@ -8,7 +8,7 @@ HeroUI v3 did everything these screens needed. It took the Sovio look from one s
 
 Adopt it with these conditions:
 
-1. Import only the component CSS in use (done here, it cuts the CSS by about 60%, from 46.7 kB gzipped to under 20).
+1. Import only the component CSS in use (done here, it cuts the CSS by about 60%, from 46.7 kB gzipped to about 21).
 2. Keep all HeroUI overrides in `src/styles.css`, and run `pnpm check:ui` on every HeroUI upgrade.
 3. Test with a real screen reader and on Safari, Firefox and a low-cost Android phone before release. None of that was done here.
 
@@ -31,7 +31,7 @@ Open http://localhost:5173. In the demo, the offer code is `123456`. Language an
 
 | Command | What it does |
 |---|---|
-| `pnpm build` | Token check, type check and production build |
+| `pnpm build` | Token check, missing HeroUI stylesheet check, type check and production build |
 | `pnpm tokens` | Regenerates the web and mobile theme files after a change to the tokens |
 | `pnpm preview` | Serves the build on port 4173 with gzip and a strict content security policy |
 | `pnpm check:ui` | With preview running: screenshots, axe, overflow, keyboard and script checks in installed Chrome (about 45 s) |
@@ -119,7 +119,7 @@ Chrome on an Apple Mac, production build, gzip, strict content security policy.
 
 ### Accessibility and keyboard
 
-- **axe:** no violations in 72 page checks (7 screens, plus the list with 1 and 12 cards, at 360 px and 1280 px, in English light and dark, and in Hindi and Tamil light) and none in 6 further states such as the open dialog, the error and the empty table. One node is excluded, see [HeroUI gaps](#heroui-gaps).
+- **axe:** no violations in 72 page checks (7 screens, plus the list with 1 and 12 cards, at 360 px and 1280 px, in English light and dark, and in Hindi and Tamil light) and none in 6 further states such as the open dialog, the error and the empty table. Nothing is excluded.
 - **Card contrast:** axe cannot judge text on a gradient, so the script samples each gradient at 21 points and requires 4.5:1 at the worst one. It also checks that no card covers another card's text. Both pass on all 72 pages.
 - **Phone navigation:** at 360 and 390 px, with 1, 4 and 12 cards, in English light and dark, Hindi and Tamil, the script scrolls the list in 60 px steps and fails if anything floats over a card's title, issuer or status. It also checks that the bar is solid and docked, that every page ends above it, that a focused card is never behind it, and that consent and offer hide it. All 72 checks pass. The floating pill failed 56 of them.
 - **Keyboard:** Tab visits 12 stacked cards in order, each with its title in view. Offer, consent, removal, table sorting, tabs and disclosure all work without a mouse. The dialog keeps focus inside, Escape closes it, and focus returns to its button. A focused switch is never hidden behind the action bar.
@@ -142,16 +142,16 @@ Chrome on an Apple Mac, production build, gzip, strict content security policy.
 
 | Route | Total | On top of the shell |
 |---|---|---|
-| Shell, on every route | 139.1 kB | |
-| Credentials | 144.9 kB | 5.8 kB |
-| Offer | 150.2 kB | 11.1 kB |
-| Consent | 151.2 kB | 12.1 kB |
+| Shell, on every route | 139.2 kB | |
+| Credentials | 145.0 kB | 5.8 kB |
+| Offer | 150.3 kB | 11.1 kB |
+| Consent | 151.3 kB | 12.1 kB |
 | Settings | 151.7 kB | 12.5 kB |
 | Credential detail | 174.3 kB | 35.1 kB |
-| Add | 179.9 kB | 40.8 kB |
-| Activity (Table, Tabs, SearchField) | 211.9 kB | 72.8 kB |
+| Add | 180.0 kB | 40.8 kB |
+| Activity (Table, Tabs, SearchField) | 211.9 kB | 72.7 kB |
 
-React, React DOM and React Router alone are 100.2 kB in the same setup. So HeroUI, React Aria and our own shell code, strings included, add 39 kB. CSS is 20.0 kB. With the default `@import '@heroui/styles'` it was 46.7 kB, measured before the design pass. The design pass itself added 0.6 to 1.3 kB of JavaScript per route and 1.6 kB of CSS.
+React, React DOM and React Router alone are 100.2 kB in the same setup. So HeroUI, React Aria and our own shell code, strings included, add 39 kB. CSS is 20.8 kB. With the default `@import '@heroui/styles'` it was 46.7 kB, measured before the design pass. The design pass itself added 0.6 to 1.3 kB of JavaScript per route and 1.6 kB of CSS. Closing the HeroUI gaps added 0.8 kB of CSS, for ScrollShadow, and at most 0.1 kB of JavaScript.
 
 ### Lighthouse, mobile preset
 
@@ -169,22 +169,28 @@ Accessibility and best practices score 100 on every route, and layout shift is 0
 
 - Against the first look, consent went from 97 to 96 and activity from 93 to 92. The other five scores are unchanged.
 - One of the three activity runs scored 75, with 560 ms of blocking time. It was the third run after a heavy build on the same Mac ended, so leftover load is likely but not proven.
+- These scores are from before the HeroUI gaps were closed. The page weight has barely changed since.
 - LCP is the weakest number. The page waits for JavaScript, then for the data. Activity is slowest because its table also shows Hindi and Tamil names, which pull in both fonts.
 - SEO scores 63 by design: `robots.txt` blocks indexing of a private app.
 - Simulated slow 4G with a 4x slower CPU, not a real phone. The mock answers in 60 ms per call, so a real API will be slower.
 
 ## HeroUI gaps
 
-| Gap | What we did |
-|---|---|
-| The default import ships CSS for every component | Import per component. A forgotten line means an unstyled component |
-| The "off" switch is almost invisible on white | Added an outline with 3:1 contrast |
-| Buttons are 36 px tall on desktop and never wrap | 46 px minimum height, wrapping allowed |
-| AlertDialog ignores Escape by default | `isKeyboardDismissDisabled={false}` where cancelling is safe |
-| No Hindi or Tamil line heights | Four variables per language |
-| The Table has no phone layout | Fewer columns below 640 px |
-| React Aria and InputOTP add `<style>` tags at runtime | Everything still works without `style-src 'unsafe-inline'`, but the browser logs errors. Hashes or a nonce are needed for a stricter policy |
-| After a pending button disappears, React Aria leaves an unlabelled `role="img"` in its announcer | Excluded from axe. It is an upstream issue |
+All eight are handled in our code. None is fixed in the libraries themselves, so each has a check that fails if an upgrade brings it back or breaks our fix.
+
+| Gap | What we did | Checked by |
+|---|---|---|
+| The default import ships CSS for every component | Import per component. The build follows the components in use, and stops with the exact line to add if a stylesheet is missing. It found one we had missed: Tabs needs ScrollShadow | `pnpm build` |
+| The "off" switch is almost invisible on white | Added an outline with 3:1 contrast | `check:ui` |
+| Buttons are 36 px tall on desktop and never wrap | 46 px minimum height, wrapping allowed | `check:ui` |
+| AlertDialog ignores Escape by default | `isKeyboardDismissDisabled={false}` where cancelling is safe | `check:ui` |
+| No Hindi or Tamil line heights | Four variables per language. The new check also found our own card titles too tight, now fixed | `check:ui` |
+| The Table has no phone layout | Fewer columns below 640 px | `check:ui`, for overflow only |
+| React Aria and InputOTP add `<style>` tags at runtime | The policy in `scripts/csp.mjs` allows those three styles by hash and nothing else, so `'unsafe-inline'` is gone. One of them is only used on iPhones | `check:ui`, with a simulated iPhone |
+| After a pending button disappears, React Aria leaves an unlabelled `role="img"` in its announcer | `TaskButton` removes the announcement together with the button. It also says "loading" now, which it did not before. axe no longer excludes anything | `check:ui` |
+
+- **For deployment:** the real host has to send the policy from `scripts/csp.mjs`. Here only our local preview server does.
+- **Private import:** `TaskButton` uses a React Aria file that is not part of its documented API. If an upgrade moves it, the type check fails.
 
 **Developer experience was good.** The first type check and build passed, props are fully typed, the parts pattern is consistent across components, and builds take under a second. The per-component docs are available as Markdown. Names are sometimes uneven (`textfield` but `search-field`), and knowing React Aria is necessary for anything beyond the defaults.
 

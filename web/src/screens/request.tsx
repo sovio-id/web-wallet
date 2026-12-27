@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { gateway } from '../api/gateway';
 import { claimLabel } from '../components/credential-card';
-import { ActionBar, ButtonLink, LabelLine, LoadState, Outcome, PageTitle, Panel, useLoad } from '../components/ui';
+import { ActionBar, ButtonLink, LabelLine, LoadState, Outcome, PageTitle, Panel, TaskButton, useLoad } from '../components/ui';
 import { useI18n } from '../i18n';
 
 async function load(uri: string) {
@@ -123,9 +123,9 @@ export function Component() {
             {t('sharingCount', { n: disclosed.length, total: Object.keys(credential.claims).length })}
           </p>
           <div className="flex flex-wrap gap-3">
-            <Button className="flex-[2] basis-40" isPending={busy} onPress={share}>
+            <TaskButton busy={busy} onPress={share}>
               {t('share', { n: disclosed.length })}
-            </Button>
+            </TaskButton>
             <Button className="flex-1 basis-24" onPress={() => setOutcome('declined')} variant="tertiary">
               {t('decline')}
             </Button>

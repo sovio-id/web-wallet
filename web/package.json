@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --port 5173",
-    "build": "node design-tokens/build.mjs --check && tsc --noEmit && vite build",
+    "build": "node design-tokens/build.mjs --check && node scripts/check-styles.mjs && tsc --noEmit && vite build",
     "preview": "node scripts/serve.mjs",
     "typecheck": "tsc --noEmit",
     "check:ui": "node scripts/check-ui.mjs",

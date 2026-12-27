@@ -2,6 +2,7 @@ import { buttonVariants } from '@heroui/react/button';
 import { Spinner } from '@heroui/react/spinner';
 import { Button } from '@heroui/react/button';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { destroyAnnouncer } from 'react-aria/private/live-announcer/LiveAnnouncer';
 import { Link } from 'react-router';
 import wordmark from '../assets/sovio-wordmark.png';
 import { useI18n } from '../i18n';
@@ -51,6 +52,22 @@ export function ButtonLink({
     <Link className={`${buttonVariants({ variant })} ${className}`} to={to}>
       {children}
     </Link>
+  );
+}
+
+/**
+ * The main button of a task. While it works it cannot be pressed again, and screen readers hear "loading".
+ * React Aria announces that by pointing at this button for 7 seconds. The task often ends sooner and the button
+ * goes away, which would leave an announcement with no text, so it is removed together with the button.
+ */
+export function TaskButton({ busy, children, onPress }: { busy: boolean; children: ReactNode; onPress: () => void }) {
+  const { t } = useI18n();
+  useEffect(() => destroyAnnouncer, []);
+  return (
+    <Button className="flex-[2] basis-40" isPending={busy} onPress={onPress}>
+      {children}
+      {busy && <span className="sr-only">{t('loading')}</span>}
+    </Button>
   );
 }
 

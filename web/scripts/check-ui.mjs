@@ -64,8 +64,6 @@ async function visit(page, path) {
 
 async function audit(page, name) {
   const { violations } = await new AxeBuilder({ page })
-    // React Aria's announcer leaves a role=img whose label is gone once a pending button unmounts. Upstream issue.
-    .exclude('[data-live-announcer]')
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
     .analyze();
   const problems = violations.map(({ id, nodes }) => `${id} x${nodes.length} ${nodes[0].target} ${nodes[0].any[0]?.message ?? ''}`);
@@ -263,6 +261,8 @@ async function shareFlow() {
   await tabTo(page, 'Share 3 details');
   await page.keyboard.press('Enter');
   await page.getByRole('heading', { name: /Shared with/ }).waitFor();
+  await page.waitForTimeout(150); // React Aria's first announcement comes 100ms late
+  expect((await page.locator('[data-live-announcer] [role=img]').count()) === 0, 'share: no empty announcement is left behind');
   const sent = await page.evaluate(() => globalThis.__lastShare.disclosedClaims.identity);
   expect(JSON.stringify(sent) === '["full_name","age_over_18","district"]', `share: payload is ${JSON.stringify(sent)}`);
   await audit(page, 'share: axe on the result');
@@ -359,6 +359,57 @@ async function stackFlow() {
   await page.context().close();
 }
 
+/** HeroUI defaults that src/styles.css corrects. A HeroUI upgrade must not bring them back. */
+async function heroUiFlow() {
+  const page = await open({});
+  await visit(page, REQUEST);
+  const contrast = await page.evaluate(() => {
+    const rgb = (css) => css.match(/\d+/g).slice(0, 3).map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+    const luminance = (css) => rgb(css).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+    const track = document.querySelector('.switch__control');
+    const line = luminance(getComputedStyle(track).boxShadow.match(/rgb\([^)]+\)/)[0]);
+    const behind = luminance(getComputedStyle(track.closest('.group-box')).backgroundColor);
+    return (Math.max(line, behind) + 0.05) / (Math.min(line, behind) + 0.05);
+  });
+  expect(contrast >= 3, `heroui: the outline of an off switch has ${contrast.toFixed(1)}:1 contrast`);
+  await page.context().close();
+  for (const language of ['hi', 'ta']) {
+    const page = await open({ size: 'phone', language });
+    const tight = [];
+    const buttons = [];
+    for (const path of ['/', '/credentials/cred-identity', '/add', OFFER, REQUEST, '/activity', '/settings']) {
+      await visit(page, path);
+      buttons.push(...(await page.locator('.button').evaluateAll((all) => all.map((b) => [b.offsetHeight, getComputedStyle(b).whiteSpace]))));
+      tight.push(
+        ...(await page.evaluate(() =>
+          [...document.querySelectorAll('main *')]
+            .filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && /[\u0900-\u097f\u0b80-\u0bff]/.test(n.data)))
+            .filter((e) => e.checkVisibility() && parseFloat(getComputedStyle(e).lineHeight) / parseFloat(getComputedStyle(e).fontSize) < 1.4)
+            .map((e) => `${e.tagName} "${e.textContent.slice(0, 20)}"`)
+        ))
+      );
+    }
+    expect(!tight.length, `heroui: ${language} text has room for its marks ${tight.join(', ')}`);
+    expect(buttons.every(([height, wrap]) => height >= 44 && wrap === 'normal'), `heroui: ${language} buttons are 44px or taller and may wrap (${buttons.length})`);
+    await page.context().close();
+  }
+}
+
+/** iPhones get one more runtime style, while a dialog is open. The policy must allow it too. */
+async function iosFlow() {
+  const page = await open({ size: 'phone' });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'platform', { get: () => 'iPhone' });
+    Object.defineProperty(navigator, 'userAgentData', { get: () => undefined });
+  });
+  await visit(page, '/credentials/cred-work');
+  await page.getByRole('button', { name: 'Remove credential' }).click();
+  await page.getByRole('alertdialog').waitFor();
+  const applied = await page.evaluate(() => getComputedStyle(document.querySelector('main')).overscrollBehaviorY);
+  expect(applied === 'contain', `csp: the iPhone scroll style is allowed (${applied})`);
+  await page.context().close();
+}
+
 async function activityFlow() {
   const page = await open({});
   await visit(page, '/activity');
@@ -417,7 +468,7 @@ const flow = async (run) => run().catch((error) => expect(false, `${run.name}: $
 const started = Date.now();
 if (!mode || mode === 'matrix') await matrix();
 if (!mode || mode === 'nav') await nav();
-if (!mode || mode === 'flows') await Promise.all([shareFlow, offerFlow, detailFlow, activityFlow, scriptsFlow, stackFlow].map(flow));
+if (!mode || mode === 'flows') await Promise.all([shareFlow, offerFlow, detailFlow, activityFlow, scriptsFlow, stackFlow, heroUiFlow, iosFlow].map(flow));
 await browser.close();
 console.log(`${failures.length} failed, ${((Date.now() - started) / 1000).toFixed(0)}s`);
 process.exit(failures.length ? 1 : 0);

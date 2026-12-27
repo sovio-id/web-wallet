@@ -5,7 +5,7 @@ import { useSearchParams } from 'react-router';
 import { gateway } from '../api/gateway';
 import { SAMPLE_TX_CODE } from '../api/mock';
 import { CredentialCard } from '../components/credential-card';
-import { ActionBar, ButtonLink, LabelLine, LoadState, Outcome, PageTitle, Panel, useLoad } from '../components/ui';
+import { ActionBar, ButtonLink, LabelLine, LoadState, Outcome, PageTitle, Panel, TaskButton, useLoad } from '../components/ui';
 import { useI18n } from '../i18n';
 
 export function Component() {
@@ -111,9 +111,9 @@ export function Component() {
         )}
         <ActionBar>
           <div className="flex flex-wrap gap-3">
-            <Button className="flex-[2] basis-40" isPending={busy} onPress={accept}>
+            <TaskButton busy={busy} onPress={accept}>
               {t('accept')}
-            </Button>
+            </TaskButton>
             <Button className="flex-1 basis-24" onPress={() => setOutcome('declined')} variant="tertiary">
               {t('decline')}
             </Button>

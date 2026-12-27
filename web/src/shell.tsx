@@ -44,7 +44,7 @@ export function Shell() {
               <li key={to}>
                 <Link
                   aria-current={active ? 'page' : undefined}
-                  className={`flex h-full min-h-12 items-center justify-center gap-x-2 rounded-control px-1 py-1 text-center text-(length:--sovio-label-size) leading-tight in-[:lang(hi)]:leading-normal in-[:lang(ta)]:leading-normal max-sm:flex-col sm:min-h-11 sm:rounded-full! sm:px-4 sm:py-0 sm:text-(length:--sovio-text-small) sm:leading-(--sovio-leading-body) sm:whitespace-nowrap ${
+                  className={`flex h-full min-h-12 items-center justify-center gap-x-2 rounded-control px-1 py-1 text-center text-(length:--sovio-label-size) leading-(--sovio-leading-title) max-sm:flex-col sm:min-h-11 sm:rounded-full! sm:px-4 sm:py-0 sm:text-(length:--sovio-text-small) sm:leading-(--sovio-leading-body) sm:whitespace-nowrap ${
                     active ? 'bg-(--sovio-float-current) font-medium text-action' : 'text-soft hover:text-ink'
                   }`}
                   to={to}

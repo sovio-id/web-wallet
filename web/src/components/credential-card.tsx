@@ -48,7 +48,7 @@ export function CredentialCard({
     >
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <p className="text-(length:--sovio-text-title) leading-[1.35] font-medium">
+          <p className="text-(length:--sovio-text-title) leading-(--sovio-leading-title) font-medium">
             {localized(credential.metadata.display)}
           </p>
           <p className="text-(length:--sovio-text-small)">{credential.issuerName}</p>

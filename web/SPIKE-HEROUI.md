@@ -89,7 +89,7 @@ The page is a pale navy tint with white panels resting on it. Depth comes from t
 
 ## Theme tokens
 
-The tokens live in [`design-tokens/tokens.mjs`](design-tokens/README.md), which generates plain CSS for websites and a HeroUI Native theme for the mobile wallet. `src/tokens.css` only imports the web version, and `src/styles.css` maps it onto HeroUI's variables. The mobile files have not been used in the mobile app yet.
+The tokens live in [`design-tokens/tokens.mjs`](design-tokens/README.md), which generates plain CSS for websites and a HeroUI Native theme for the mobile wallet. `src/tokens.css` only imports the web version, and `src/styles.css` maps it onto HeroUI's variables. The mobile wallet uses the mobile files on its own unmerged branch, `spike-heroui-native`.
 
 | Group | Tokens | Light value |
 |---|---|---|

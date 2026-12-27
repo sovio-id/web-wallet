@@ -68,7 +68,7 @@ const strings = {
   privateTitle: ['Not asked for, stays private', 'नहीं माँगा गया, निजी रहेगा', 'கேட்கப்படவில்லை, தனிப்பட்டதாக இருக்கும்'],
   sharingCount: ['Sharing {n} of {total} details', '{total} में से {n} विवरण साझा होंगे', '{total} விவரங்களில் {n} பகிரப்படும்'],
   share: ['Share {n} details', '{n} विवरण साझा करें', '{n} விவரங்களைப் பகிர்'],
-  verifiedAs: ['Verified website: {id}', 'सत्यापित वेबसाइट: {id}', 'சரிபார்க்கப்பட்ட இணையதளம்: {id}'],
+  website: ['Website: {id}', 'वेबसाइट: {id}', 'இணையதளம்: {id}'],
   shared: ['Shared with {verifier}', '{verifier} के साथ साझा किया गया', '{verifier} உடன் பகிரப்பட்டது'],
   sharedList: ['They received:', 'उन्हें मिला:', 'அவர்கள் பெற்றவை:'],
   declined: ['Nothing was shared', 'कुछ भी साझा नहीं हुआ', 'எதுவும் பகிரப்படவில்லை'],

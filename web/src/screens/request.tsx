@@ -68,7 +68,7 @@ export function Component() {
           <PageTitle>{t('requestTitle', { verifier })}</PageTitle>
           <p>{request.authorizationRequestPayload.purpose}</p>
           <p className="text-(length:--sovio-text-small) text-soft">
-            {t('verifiedAs', { id: request.verifier.effectiveClientId })}
+            {t('website', { id: request.verifier.effectiveClientId })}
             <br />
             {t('from', { name: localized(credential.metadata.display) })}
           </p>

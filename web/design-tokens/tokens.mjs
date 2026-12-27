@@ -127,6 +127,7 @@ export const font = {
   label: ['ui-monospace', 'SF Mono', 'Roboto Mono', 'Menlo', 'Consolas', 'monospace']
 };
 
+/** `control` is for buttons and inputs on both apps. Buttons are not pills: long Hindi and Tamil labels wrap. */
 export const radius = { control: 14, group: 20, card: 24, panel: 32 };
 
 /** Fluid like the text sizes: [min, vw, max]. Mobile uses min. */

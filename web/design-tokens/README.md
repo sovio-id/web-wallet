@@ -41,5 +41,6 @@ const styles = { title: { ...text.title, color: color.light.ink }, panel: { boxS
 ## Rules that values cannot carry
 
 - Navy is the action colour. Yellow only marks something that needs the holder, and is never text or a button. On mobile, yellow is left only on the camera shutter.
+- Buttons use `radius.control` (14 px), like inputs, and are never pills. The user chose this for both apps on 28 December 2026.
 - Credential cards are the only strong colour on a screen.
 - The web page's `theme-color` in `web/index.html` repeats the two `page` colours. Change them together.

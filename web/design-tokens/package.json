@@ -1,0 +1,18 @@
+{
+  "name": "@sovio/design-tokens",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Colours, type, spacing and shape shared by the Sovio web and mobile wallets",
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "node build.mjs --check"
+  },
+  "exports": {
+    "./web.css": "./generated/web.css",
+    "./heroui-native.css": "./generated/heroui-native.css",
+    "./native": {
+      "types": "./generated/native.d.ts",
+      "default": "./generated/native.js"
+    }
+  }
+}

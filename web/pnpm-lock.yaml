@@ -26,6 +26,9 @@ importers:
       '@internationalized/date':
         specifier: ^3.12.4
         version: 3.12.4
+      '@sovio/design-tokens':
+        specifier: link:./design-tokens
+        version: link:design-tokens
       react:
         specifier: ^19.3.1
         version: 19.3.1

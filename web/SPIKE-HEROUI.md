@@ -31,7 +31,8 @@ Open http://localhost:5173. In the demo, the offer code is `123456`. Language an
 
 | Command | What it does |
 |---|---|
-| `pnpm build` | Type check and production build |
+| `pnpm build` | Token check, type check and production build |
+| `pnpm tokens` | Regenerates the web and mobile theme files after a change to the tokens |
 | `pnpm preview` | Serves the build on port 4173 with gzip and a strict content security policy |
 | `pnpm check:ui` | With preview running: screenshots, axe, overflow, keyboard and script checks in installed Chrome (about 45 s) |
 | `pnpm check:size` | Gzipped JavaScript per route |
@@ -88,7 +89,7 @@ The page is a pale navy tint with white panels resting on it. Depth comes from t
 
 ## Theme tokens
 
-`src/tokens.css` is plain CSS with no HeroUI or Tailwind dependency. sovio.id can import it as is, and the mobile wallet can copy the values into its `global.css`. `src/styles.css` maps the tokens onto HeroUI's variables.
+The tokens live in [`design-tokens/tokens.mjs`](design-tokens/README.md), which generates plain CSS for websites and a HeroUI Native theme for the mobile wallet. `src/tokens.css` only imports the web version, and `src/styles.css` maps it onto HeroUI's variables. The mobile files have not been used in the mobile app yet.
 
 | Group | Tokens | Light value |
 |---|---|---|

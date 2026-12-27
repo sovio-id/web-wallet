@@ -11,17 +11,20 @@ export interface TextToken {
   lineHeight: number;
   letterSpacing: number;
   fontWeight?: '500';
-  textTransform?: 'uppercase' | 'none';
+  textTransform?: 'uppercase';
 }
 export interface CardToken {
   colors: [string, string];
+  /** The same gradient as CSS, for `experimental_backgroundImage`. */
+  backgroundImage: string;
   ink: string;
 }
 export const brand: Record<'navy' | 'yellow', string>;
 export const color: Record<Mode, Record<ColorName, string>>;
 /** `angle` is in degrees, as in a CSS gradient. */
 export const card: { angle: number; mark: string; markInk: string } & Record<Mode, Record<CardKind, CardToken>>;
-export const text: Record<Script, Record<TextName, TextToken>>;
+/** Text styles for a window `width`. Large headings grow with it, as on the web. No font is set. */
+export function textStyles(script: Script, width: number): Record<TextName, TextToken>;
 export const radius: Record<'control' | 'group' | 'card' | 'panel', number>;
 export const space: Record<'page' | 'panel', number>;
 /** For the `boxShadow` style. */

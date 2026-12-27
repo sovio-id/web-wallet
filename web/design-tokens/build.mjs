@@ -51,6 +51,7 @@ for (const mode of MODES) {
   need(4.5, mode, 'action on floatCurrent', c.action, c.floatCurrent);
   need(4.5, mode, 'onAction on action', c.onAction, c.action);
   need(4.5, mode, 'onBad on bad', c.onBad, c.bad);
+  for (const bg of ['good', 'warn']) need(4.5, mode, `onAction on ${bg}`, c.onAction, c[bg]); // Mobile only
   for (const bg of ['surface', 'quiet']) need(3, mode, `controlLine on ${bg}`, c.controlLine, c[bg]);
   for (const [kind, [from, to]] of Object.entries(card[mode])) {
     const ink = kind === 'work' ? card.workInk : card.ink;
@@ -135,13 +136,15 @@ const nativeShadow = (layers) =>
 const herouiVars = (mode) => {
   const c = color[mode];
   return {
+    'sovio-navy': brand.navy,
+    'sovio-yellow': brand.yellow,
     background: c.page,
     foreground: c.ink,
     surface: c.surface,
     'surface-foreground': c.ink,
     'surface-secondary': c.quiet,
     'surface-secondary-foreground': c.ink,
-    'surface-tertiary': c.quiet,
+    'surface-tertiary': c.raised,
     'surface-tertiary-foreground': c.ink,
     overlay: c.surface,
     'overlay-foreground': c.ink,
@@ -150,14 +153,14 @@ const herouiVars = (mode) => {
     'default-foreground': c.ink,
     accent: c.action,
     'accent-foreground': c.onAction,
-    'field-background': c.surface,
+    'field-background': c.quiet,
     'field-foreground': c.ink,
     'field-placeholder': c.inkSoft,
     'field-border': c.controlLine,
     success: c.good,
-    'success-foreground': c.surface,
+    'success-foreground': c.onAction,
     warning: c.warn,
-    'warning-foreground': c.surface,
+    'warning-foreground': c.onAction,
     danger: c.bad,
     'danger-foreground': c.onBad,
     segment: c.raised,
@@ -190,24 +193,17 @@ ${nested}  }
 
 /* ---- Mobile: plain values, for StyleSheet and theme.ts ---- */
 
-const textStyles = (script) => {
+const typeFor = (script) => {
   const t = type[script];
-  const style = (fontSize, leading, tracking = 0, extra = {}) => ({
-    fontSize,
-    lineHeight: Math.round(fontSize * leading),
-    letterSpacing: round(fontSize * tracking),
-    ...extra
-  });
-  const fontWeight = String(type.weightDisplay);
+  const weight = String(type.weightDisplay);
+  const fluidSize = ({ min, max, fluid: [base, vw] }) => ({ min, max, base, vw });
   return {
-    display: style(t.display.min, t.leading.tight, t.tracking.display, { fontWeight }),
-    heading: style(t.heading.min, t.leading.tight, t.tracking.heading, { fontWeight }),
-    title: style(type.title, t.leading.title, 0, { fontWeight }),
-    body: style(type.body, t.leading.body),
-    small: style(type.small, t.leading.body),
-    label: style(t.label.size, t.leading.body, t.label.tracking, {
-      textTransform: t.label.uppercase ? 'uppercase' : 'none'
-    })
+    display: { size: fluidSize(t.display), leading: t.leading.tight, tracking: t.tracking.display, weight },
+    heading: { size: fluidSize(t.heading), leading: t.leading.tight, tracking: t.tracking.heading, weight },
+    title: { size: type.title, leading: t.leading.title, weight },
+    body: { size: type.body, leading: t.leading.body },
+    small: { size: type.small, leading: t.leading.body },
+    label: { size: t.label.size, leading: t.leading.body, tracking: t.label.tracking, uppercase: t.label.uppercase }
   };
 };
 const perMode = (f) => Object.fromEntries(MODES.map((m) => [m, f(m)]));
@@ -217,18 +213,35 @@ const native = {
   card: {
     angle,
     ...perMode((mode) =>
-      map(card[mode], (colors, kind) => ({ colors, ink: kind === 'work' ? card.workInk : card.ink }))
+      map(card[mode], (colors, kind) => ({
+        colors,
+        backgroundImage: gradient(colors),
+        ink: kind === 'work' ? card.workInk : card.ink
+      }))
     ),
     mark: card.mark,
     markInk: card.markInk
   },
-  text: Object.fromEntries(SCRIPTS.map((s) => [s, textStyles(s)])),
   radius,
   space: map(space, ([min]) => min),
   boxShadow: perMode((mode) => map(shadow[mode], nativeShadow))
 };
+const typeData = Object.fromEntries(SCRIPTS.map((s) => [s, typeFor(s)]));
 const nativeJs = `// ${HEADER}
-module.exports = ${JSON.stringify(native, null, 2)};
+const type = ${JSON.stringify(typeData, null, 2)};
+
+function textStyles(script, width) {
+  const styles = {};
+  for (const [name, { size, leading, tracking = 0, weight, uppercase }] of Object.entries(type[script])) {
+    const fontSize = size.min ? Math.min(size.max, Math.max(size.min, size.base + (size.vw * width) / 100)) : size;
+    styles[name] = { fontSize, lineHeight: Math.round(fontSize * leading), letterSpacing: fontSize * tracking };
+    if (weight) styles[name].fontWeight = weight;
+    if (uppercase) styles[name].textTransform = 'uppercase';
+  }
+  return styles;
+}
+
+module.exports = { ...${JSON.stringify(native, null, 2)}, textStyles };
 `;
 const union = (o) => Object.keys(o).map((k) => `'${k}'`).join(' | ');
 const nativeDts = `// ${HEADER}
@@ -237,24 +250,27 @@ export type Mode = 'light' | 'dark';
 export type Script = 'latin' | 'indic';
 export type ColorName = ${union(color.light)};
 export type CardKind = ${union(card.light)};
-export type TextName = ${union(native.text.latin)};
+export type TextName = ${union(typeData.latin)};
 export type ShadowName = ${union(shadow.light)};
 export interface TextToken {
   fontSize: number;
   lineHeight: number;
   letterSpacing: number;
   fontWeight?: '${type.weightDisplay}';
-  textTransform?: 'uppercase' | 'none';
+  textTransform?: 'uppercase';
 }
 export interface CardToken {
   colors: [string, string];
+  /** The same gradient as CSS, for \`experimental_backgroundImage\`. */
+  backgroundImage: string;
   ink: string;
 }
 export const brand: Record<${union(brand)}, string>;
 export const color: Record<Mode, Record<ColorName, string>>;
 /** \`angle\` is in degrees, as in a CSS gradient. */
 export const card: { angle: number; mark: string; markInk: string } & Record<Mode, Record<CardKind, CardToken>>;
-export const text: Record<Script, Record<TextName, TextToken>>;
+/** Text styles for a window \`width\`. Large headings grow with it, as on the web. No font is set. */
+export function textStyles(script: Script, width: number): Record<TextName, TextToken>;
 export const radius: Record<${union(radius)}, number>;
 export const space: Record<${union(space)}, number>;
 /** For the \`boxShadow\` style. */

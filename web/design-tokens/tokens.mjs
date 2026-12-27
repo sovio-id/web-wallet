@@ -83,8 +83,8 @@ export const card = {
 };
 
 /**
- * Text. `fluid` is [px, vw]: on the web the size grows with the window between min and max.
- * Mobile always uses min. Tracking is in em, leading is a multiple of the text size.
+ * Text. `fluid` is [px, vw]: the size grows with the window between min and max.
+ * Tracking is in em, leading is a multiple of the text size.
  */
 export const type = {
   latin: {

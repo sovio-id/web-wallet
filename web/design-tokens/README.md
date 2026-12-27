@@ -25,16 +25,17 @@ Not done yet. The package is private and unpublished, so copy `generated/` acros
 ```
 
 ```ts
-import { boxShadow, card, color, text } from '@sovio/design-tokens/native';
+import { boxShadow, card, color, textStyles } from '@sovio/design-tokens/native';
 
-const styles = { title: { ...text.latin.title, color: color.light.ink }, panel: { boxShadow: boxShadow.light.panel } };
+const { width } = useWindowDimensions();
+const text = textStyles('latin', width);
+const styles = { title: { ...text.title, color: color.light.ink }, panel: { boxShadow: boxShadow.light.panel } };
 ```
 
-- **Hindi and Tamil:** use `text.indic`. Its taller lines stop marks being cut off.
-- **Gradients:** `card.light.identity.colors` holds the two ends and `card.angle` the direction. Draw them with an SVG or gradient component.
+- **Hindi and Tamil:** use `textStyles('indic', width)`. Its taller lines stop marks being cut off.
+- **Gradients:** `card.light.identity.backgroundImage` works with React Native's `experimental_backgroundImage`. For other gradient components, use `colors` and `card.angle`.
 - **Font:** the tokens set no font on mobile. Anek has to be bundled there first.
 - **Dark mode:** the app outside the HeroUI screens has none, so pin HeroUI to light until it does.
-- **Text size:** mobile takes the smallest web size. On the web, headings grow with the window.
 
 ## Rules that values cannot carry
 

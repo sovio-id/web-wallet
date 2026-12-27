@@ -26,28 +26,31 @@ export function Shell() {
       >
         {t('skip')}
       </a>
-      <header className="flex items-center justify-between py-5 sm:py-6">
-        <Link className="-m-1 p-1" to="/">
+      {/* On phones the header is only a wrapper, so the nav can be the last row of the page column. */}
+      <header className="max-sm:contents sm:flex sm:items-center sm:justify-between sm:py-6">
+        <Link className="-m-1 p-1 max-sm:my-4 max-sm:self-start" to="/">
           <Wordmark />
         </Link>
-        {/* One floating pill: at the bottom on phones, in the header from 640px. */}
+        {/*
+         * Phones: a solid bar docked to the bottom. It is sticky, not fixed, so it takes up room and the
+         * page always ends above it. From 640px: a pill in the header.
+         */}
         <nav
           aria-label={t('nav')}
-          className={`fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-1/2 z-20 -translate-x-1/2 rounded-full bg-(--sovio-float) p-1.5 shadow-float sm:static sm:block sm:translate-x-0 ${inTask ? 'hidden' : ''}`}
+          className={`z-20 bg-(--sovio-float) max-sm:sticky max-sm:bottom-0 max-sm:order-last max-sm:-mx-(--sovio-space-page) max-sm:border-t max-sm:border-line max-sm:px-2 max-sm:pt-1.5 max-sm:pb-[calc(0.375rem+env(safe-area-inset-bottom))] sm:block sm:rounded-full sm:p-1.5 sm:shadow-float ${inTask ? 'hidden' : ''}`}
         >
-          <ul className="flex gap-1">
+          <ul className="flex gap-1 max-sm:grid max-sm:grid-cols-3">
             {links.map(({ to, label, Icon, active }) => (
               <li key={to}>
-                {/* On phones only the current screen shows its name; the others keep it for screen readers. */}
                 <Link
                   aria-current={active ? 'page' : undefined}
-                  className={`flex min-h-12 min-w-14 items-center justify-center gap-2 rounded-full! px-4 text-(length:--sovio-text-small) whitespace-nowrap sm:min-h-11 ${
+                  className={`flex h-full min-h-12 items-center justify-center gap-x-2 rounded-control px-1 py-1 text-center text-(length:--sovio-label-size) leading-tight in-[:lang(hi)]:leading-normal in-[:lang(ta)]:leading-normal max-sm:flex-col sm:min-h-11 sm:rounded-full! sm:px-4 sm:py-0 sm:text-(length:--sovio-text-small) sm:leading-(--sovio-leading-body) sm:whitespace-nowrap ${
                     active ? 'bg-(--sovio-float-current) font-medium text-action' : 'text-soft hover:text-ink'
                   }`}
                   to={to}
                 >
                   <Icon />
-                  <span className={active ? '' : 'max-sm:sr-only'}>{label}</span>
+                  <span>{label}</span>
                 </Link>
               </li>
             ))}

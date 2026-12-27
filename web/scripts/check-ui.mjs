@@ -1,8 +1,9 @@
 /**
  * Drives the production build in the installed Chrome (headless, throwaway profile).
- *   pnpm build && pnpm preview &   then   pnpm check:ui [matrix|flows]
+ *   pnpm build && pnpm preview &   then   pnpm check:ui [matrix|nav|flows]
  * matrix: every screen x phone/desktop x light/dark in English, plus Hindi and Tamil. Runs axe, looks
  *         for sideways overflow and saves screenshots to .checks/.
+ * nav:    the phone navigation never covers a card, at 360 and 390 px with 1, 4 and 12 cards.
  * flows:  the three tasks with the keyboard only, the disclosure payload, dialog focus, and formats.
  */
 import { mkdirSync } from 'node:fs';
@@ -34,9 +35,9 @@ const expect = (ok, message) => {
 mkdirSync('.checks', { recursive: true });
 const browser = await chromium.launch({ channel: 'chrome' });
 
-async function open({ size = 'desktop', theme = 'light', language = 'en' }) {
+async function open({ size = 'desktop', width, theme = 'light', language = 'en' }) {
   const context = await browser.newContext({
-    viewport: SIZES[size],
+    viewport: { ...SIZES[size], ...(width && { width }) },
     hasTouch: size === 'phone',
     reducedMotion: 'reduce',
     timezoneId: 'Asia/Kolkata'
@@ -137,6 +138,93 @@ async function matrix() {
         await visit(page, path);
         await audit(page, id);
         await page.screenshot({ path: `.checks/${id}.png`, fullPage: true });
+      }
+      await page.context().close();
+    }
+  };
+  await Promise.all([work(), work(), work()]);
+}
+
+/**
+ * The phone navigation may only be a solid bar along the bottom edge. Runs in the page, at the current scroll.
+ * A card may run past the bar and be scrolled to, but nothing may float over its title, issuer or status.
+ */
+function navProblems() {
+  const nav = document.querySelector('nav');
+  const bar = nav.getBoundingClientRect();
+  const problems = [];
+  if (bar.left > 0 || bar.right < innerWidth || Math.abs(bar.bottom - innerHeight) > 1) problems.push('nav is not docked to the bottom edge');
+  if (!/^rgb\(/.test(getComputedStyle(nav).backgroundColor)) problems.push('nav is see-through');
+  for (const text of document.querySelectorAll('[data-card] p')) {
+    const range = document.createRange();
+    range.selectNodeContents(text);
+    for (const line of range.getClientRects()) {
+      for (const x of [line.left + 2, (line.left + line.right) / 2, line.right - 2]) {
+        for (const y of [line.top + 2, line.bottom - 2]) {
+          if (y < 0 || y >= bar.top - 1) continue; // Off screen, or scrolled behind the bar
+          if (!text.closest('[data-card]').contains(document.elementFromPoint(x, y))) problems.push(`"${text.textContent}" is covered`);
+        }
+      }
+    }
+  }
+  return [...new Set(problems)];
+}
+
+/** At the end of the page, everything in main has to sit above the bar. */
+async function endProblems(page) {
+  await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+  return page.evaluate(() => {
+    const top = document.querySelector('nav').getBoundingClientRect().top;
+    const low = [...document.querySelectorAll('main, main *')].filter(
+      (e) => e.checkVisibility({ visibilityProperty: true }) && e.getBoundingClientRect().bottom > top + 1
+    );
+    return low.length ? [`${low.length} elements end behind the nav`] : [];
+  });
+}
+
+async function nav() {
+  const runs = [];
+  for (const width of [360, 390]) {
+    for (const [theme, language] of [['light', 'en'], ['dark', 'en'], ['light', 'hi'], ['light', 'ta']]) runs.push({ size: 'phone', width, theme, language });
+  }
+  const work = async () => {
+    for (let run = runs.shift(); run; run = runs.shift()) {
+      const page = await open(run);
+      const id = `${run.width}-${run.theme}-${run.language}`;
+      for (const cards of [1, 4, 12]) {
+        await visit(page, `/?cards=${cards}`);
+        const count = await page.locator('[data-card]').count();
+        const problems = count === cards ? [] : [`shows ${count} cards`];
+        const height = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+        for (let top = 0; top <= height; top += 60) {
+          await page.evaluate((top) => scrollTo({ top, behavior: 'instant' }), top);
+          problems.push(...(await page.evaluate(navProblems)));
+        }
+        problems.push(...(await endProblems(page)));
+        await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+        let focused = 0;
+        for (let press = 0; press < 40 && focused < cards; press++) {
+          await page.keyboard.press('Tab');
+          const hidden = await page.evaluate(() => {
+            const card = document.activeElement.querySelector('[data-card]');
+            if (!card) return null;
+            return document.activeElement.getBoundingClientRect().bottom > document.querySelector('nav').getBoundingClientRect().top;
+          });
+          if (hidden === null) continue;
+          focused++;
+          if (hidden) problems.push(`focused card ${focused} is behind the nav`);
+        }
+        if (focused !== cards) problems.push(`Tab reached ${focused} cards`);
+        expect(!problems.length, `nav: ${cards} cards ${id} ${[...new Set(problems)].join(' | ')}`);
+      }
+      for (const name of ['detail', 'add', 'activity', 'settings']) {
+        await visit(page, SCREENS[name]);
+        const problems = [...(await page.evaluate(navProblems)), ...(await endProblems(page))];
+        expect(!problems.length, `nav: ${name} ${id} ${problems.join(' | ')}`);
+      }
+      for (const name of ['offer', 'request']) {
+        await visit(page, SCREENS[name]);
+        expect(!(await page.locator('nav').isVisible()), `nav: hidden on ${name} ${id}`);
       }
       await page.context().close();
     }
@@ -327,8 +415,9 @@ async function scriptsFlow() {
 
 const flow = async (run) => run().catch((error) => expect(false, `${run.name}: ${error.message.split('\n')[0]}`));
 const started = Date.now();
-if (mode !== 'flows') await matrix();
-if (mode !== 'matrix') await Promise.all([shareFlow, offerFlow, detailFlow, activityFlow, scriptsFlow, stackFlow].map(flow));
+if (!mode || mode === 'matrix') await matrix();
+if (!mode || mode === 'nav') await nav();
+if (!mode || mode === 'flows') await Promise.all([shareFlow, offerFlow, detailFlow, activityFlow, scriptsFlow, stackFlow].map(flow));
 await browser.close();
 console.log(`${failures.length} failed, ${((Date.now() - started) / 1000).toFixed(0)}s`);
 process.exit(failures.length ? 1 : 0);

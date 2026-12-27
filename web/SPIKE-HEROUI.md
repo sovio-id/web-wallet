@@ -33,7 +33,7 @@ Open http://localhost:5173. In the demo, the offer code is `123456`. Language an
 |---|---|
 | `pnpm build` | Type check and production build |
 | `pnpm preview` | Serves the build on port 4173 with gzip and a strict content security policy |
-| `pnpm check:ui` | With preview running: screenshots, axe, overflow, keyboard and script checks in installed Chrome (about 30 s) |
+| `pnpm check:ui` | With preview running: screenshots, axe, overflow, keyboard and script checks in installed Chrome (about 45 s) |
 | `pnpm check:size` | Gzipped JavaScript per route |
 
 ## What the wallet has to cover
@@ -80,7 +80,8 @@ From `docs/CONTRACT.md`, `src/dtos/` and `cloud-wallet.interface.ts` on `origin/
 
 The page is a pale navy tint with white panels resting on it. Depth comes from the tint and one soft shadow, not from lines. The credential cards are the only strong colour.
 
-- **Card stack.** Cards overlap by 2 rem and the last one shows in full. Each card's title, issuer and expired mark sit in the part that is never covered, and long titles wrap instead of being cut. Each card is a plain link in list order, so Tab and screen readers follow what is on screen. The lift on hover and focus is off when reduced motion is on.
+- **Card stack.** Cards overlap by 2 rem and the last one shows in full. Each card's title, issuer and expired mark sit in the part that the next card never covers, and long titles wrap instead of being cut. Each card is a plain link in list order, so Tab and screen readers follow what is on screen. The lift on hover and focus is off when reduced motion is on.
+- **Navigation.** A pill in the header from 640 px. On phones it is a solid bar docked to the bottom edge, and it takes up room in the page, so the page always ends above it. The first version of the design pass used a floating pill on phones, which sat on top of card titles and the expired mark until the page was scrolled. That is fixed. Cards still run past the bar and scroll, as in any list.
 - **Many cards.** The stack grows with the number of cards and scrolls with the page. Twelve cards work. A wallet with fifty would need search or grouping, which was not designed.
 - **Consent and offer** are one narrow panel with no card stack. On phones they also hide the navigation, so the only actions are the ones being asked about.
 - **Hindi and Tamil** get smaller headings, taller lines, no letter spacing and no uppercase. The small label above a heading is monospace in English and Anek in the other two.
@@ -119,6 +120,7 @@ Chrome on an Apple Mac, production build, gzip, strict content security policy.
 
 - **axe:** no violations in 72 page checks (7 screens, plus the list with 1 and 12 cards, at 360 px and 1280 px, in English light and dark, and in Hindi and Tamil light) and none in 6 further states such as the open dialog, the error and the empty table. One node is excluded, see [HeroUI gaps](#heroui-gaps).
 - **Card contrast:** axe cannot judge text on a gradient, so the script samples each gradient at 21 points and requires 4.5:1 at the worst one. It also checks that no card covers another card's text. Both pass on all 72 pages.
+- **Phone navigation:** at 360 and 390 px, with 1, 4 and 12 cards, in English light and dark, Hindi and Tamil, the script scrolls the list in 60 px steps and fails if anything floats over a card's title, issuer or status. It also checks that the bar is solid and docked, that every page ends above it, that a focused card is never behind it, and that consent and offer hide it. All 72 checks pass. The floating pill failed 56 of them.
 - **Keyboard:** Tab visits 12 stacked cards in order, each with its title in view. Offer, consent, removal, table sorting, tabs and disclosure all work without a mouse. The dialog keeps focus inside, Escape closes it, and focus returns to its button. A focused switch is never hidden behind the action bar.
 - **By eye:** I looked at every screen at both widths in light and dark, and at the list at 768 px, where a cramped two-column layout was fixed.
 - **Consent payload:** with District on and Mobile off, the request carries exactly `full_name`, `age_over_18` and `district`. Decline sends nothing.
@@ -139,16 +141,16 @@ Chrome on an Apple Mac, production build, gzip, strict content security policy.
 
 | Route | Total | On top of the shell |
 |---|---|---|
-| Shell, on every route | 139.0 kB | |
-| Credentials | 144.8 kB | 5.8 kB |
-| Offer | 150.1 kB | 11.1 kB |
-| Consent | 151.1 kB | 12.1 kB |
-| Settings | 151.6 kB | 12.6 kB |
-| Credential detail | 174.2 kB | 35.1 kB |
-| Add | 179.8 kB | 40.8 kB |
-| Activity (Table, Tabs, SearchField) | 211.8 kB | 72.8 kB |
+| Shell, on every route | 139.1 kB | |
+| Credentials | 144.9 kB | 5.8 kB |
+| Offer | 150.2 kB | 11.1 kB |
+| Consent | 151.2 kB | 12.1 kB |
+| Settings | 151.7 kB | 12.5 kB |
+| Credential detail | 174.3 kB | 35.1 kB |
+| Add | 179.9 kB | 40.8 kB |
+| Activity (Table, Tabs, SearchField) | 211.9 kB | 72.8 kB |
 
-React, React DOM and React Router alone are 100.2 kB in the same setup. So HeroUI, React Aria and our own shell code, strings included, add 39 kB. CSS is 19.7 kB. With the default `@import '@heroui/styles'` it was 46.7 kB, measured before the design pass. The design pass itself added 0.5 to 1.2 kB of JavaScript per route and 1.3 kB of CSS.
+React, React DOM and React Router alone are 100.2 kB in the same setup. So HeroUI, React Aria and our own shell code, strings included, add 39 kB. CSS is 20.0 kB. With the default `@import '@heroui/styles'` it was 46.7 kB, measured before the design pass. The design pass itself added 0.6 to 1.3 kB of JavaScript per route and 1.6 kB of CSS.
 
 ### Lighthouse, mobile preset
 
@@ -166,6 +168,7 @@ Accessibility and best practices score 100 on every route, and layout shift is 0
 
 - Against the first look, consent went from 97 to 96 and credential detail from 96 to 95 (one run each time). The other five scores are unchanged.
 - One of the three credential list runs scored 90, with 390 ms of blocking time. The other two scored 98 with none. I did not find the cause.
+- These scores were taken before the phone navigation became a docked bar, and have not been repeated since.
 - LCP is the weakest number. The page waits for JavaScript, then for the data. Activity is slowest because its table also shows Hindi and Tamil names, which pull in both fonts.
 - SEO scores 63 by design: `robots.txt` blocks indexing of a private app.
 - Simulated slow 4G with a 4x slower CPU, not a real phone. The mock answers in 60 ms per call, so a real API will be slower.

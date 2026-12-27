@@ -109,7 +109,7 @@ export function Panel({ children, task = false }: { children: ReactNode; task?: 
   return (
     <div
       className={`-mx-(--sovio-space-page) flex-1 rounded-t-panel bg-surface p-(--sovio-space-panel) pt-8 shadow-panel sm:mx-0 sm:flex-none sm:rounded-panel sm:pt-(--sovio-space-panel) ${
-        task ? 'sm:mx-auto sm:mt-6 sm:w-full sm:max-w-[42rem]' : 'max-sm:pb-32'
+        task ? 'sm:mx-auto sm:mt-6 sm:w-full sm:max-w-[42rem]' : 'max-sm:pb-10'
       }`}
     >
       {children}
